@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#f5f3ef">
+<title>Foto de la nota</title>
+<style>
+  :root {
+    --fondo: #f5f3ef; --tarjeta: #ffffff; --texto: #2b2a28; --suave: #75716a;
+    --borde: #e4e0d8; --acento: #2f5d50; --acento-2: #264c41; --ok: #2e7d4f;
+    --ok-fondo: #e9f4ed; --aviso: #8a5a12; --aviso-fondo: #fbf1de; --error: #a33b2f;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--fondo); color: var(--texto);
+    font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-text-size-adjust: 100%; }
+  main { max-width: 440px; margin: 0 auto; padding: 22px 18px calc(28px + env(safe-area-inset-bottom)); }
+  .marca { font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--suave); margin: 0 0 14px; }
+  h1 { font-size: 22px; margin: 0 0 16px; font-weight: 650; }
+  .tarjeta { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 16px; padding: 16px 18px; }
+  .gasto .concepto { font-size: 17px; font-weight: 600; margin: 0; word-break: break-word; }
+  .gasto .monto { font-size: 28px; font-weight: 700; margin: 4px 0 2px; font-variant-numeric: tabular-nums; }
+  .gasto .meta { color: var(--suave); font-size: 14px; margin: 0; }
+  .aviso { margin-top: 14px; border-radius: 12px; padding: 11px 14px; font-size: 14.5px; background: var(--aviso-fondo); color: var(--aviso); }
+  .btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%;
+    min-height: 58px; border-radius: 14px; border: 0; font: inherit; font-size: 18px; font-weight: 600;
+    cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .btn:disabled { opacity: .55; }
+  .primario { background: var(--acento); color: #fff; }
+  .primario:active { background: var(--acento-2); }
+  .secundario { background: transparent; color: var(--acento); border: 1.5px solid var(--borde); min-height: 50px; font-size: 16px; }
+  .acciones { display: grid; gap: 10px; margin-top: 18px; }
+  .consejo { color: var(--suave); font-size: 14px; text-align: center; margin: 12px 4px 0; }
+  .vista { margin-top: 16px; border-radius: 14px; overflow: hidden; border: 1px solid var(--borde); background: #e9e6e0; }
+  .vista img { display: block; width: 100%; max-height: 46vh; object-fit: contain; }
+  .barra { height: 8px; background: var(--borde); border-radius: 99px; overflow: hidden; margin-top: 16px; }
+  .barra > i { display: block; height: 100%; width: 0; background: var(--acento); transition: width .2s; }
+  .estado { text-align: center; padding: 26px 10px 8px; }
+  .estado .icono { width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center;
+    margin: 0 auto 14px; font-size: 36px; }
+  .estado.ok .icono { background: var(--ok-fondo); color: var(--ok); }
+  .estado.mal .icono { background: #f6e7e4; color: var(--error); }
+  .estado h2 { font-size: 21px; margin: 0 0 6px; }
+  .estado p { color: var(--suave); margin: 0; }
+  .error { color: var(--error); font-size: 15px; margin: 12px 2px 0; text-align: center; }
+  .oculto { display: none !important; }
+  .girando { width: 26px; height: 26px; border: 3px solid var(--borde); border-top-color: var(--acento);
+    border-radius: 50%; animation: g 0.9s linear infinite; margin: 40px auto 10px; }
+  @keyframes g { to { transform: rotate(360deg); } }
+  input[type=file] { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <p class="marca">Gastos</p>
+
+  <section id="v-cargando"><div class="girando"></div><p class="consejo">Revisando el código…</p></section>
+
+  <section id="v-mal" class="oculto">
+    <div class="estado mal"><div class="icono">!</div>
+      <h2 id="mal-titulo">Este código no sirve</h2>
+      <p id="mal-texto">Vuelve a escanear el código que muestra la caja.</p>
+    </div>
+  </section>
+
+  <section id="v-foto" class="oculto">
+    <h1>Foto de la nota de remisión</h1>
+    <div class="tarjeta gasto">
+      <p class="concepto" id="g-concepto"></p>
+      <p class="monto" id="g-monto"></p>
+      <p class="meta" id="g-meta"></p>
+    </div>
+    <div class="aviso oculto" id="g-ya"></div>
+
+    <div id="paso-tomar">
+      <div class="acciones">
+        <button class="btn primario" id="b-tomar" type="button">📷&nbsp; Tomar foto</button>
+      </div>
+      <p class="consejo">Que se lean el total y la fecha. Con buena luz y la nota completa.</p>
+    </div>
+
+    <div id="paso-revisar" class="oculto">
+      <div class="vista"><img id="vista" alt="Foto de la nota"></div>
+      <div class="barra oculto" id="barra"><i id="barra-i"></i></div>
+      <p class="error oculto" id="error"></p>
+      <div class="acciones">
+        <button class="btn primario" id="b-enviar" type="button">Enviar foto</button>
+        <button class="btn secundario" id="b-otra" type="button">Tomar otra</button>
+      </div>
+    </div>
+    <input type="file" id="archivo" accept="image/*" capture="environment">
+  </section>
+
+  <section id="v-listo" class="oculto">
+    <div class="estado ok"><div class="icono">✓</div>
+      <h2>Foto enviada</h2>
+      <p>Ya quedó guardada con este gasto.<br>Puedes cerrar esta página.</p>
+    </div>
+    <div class="acciones"><button class="btn secundario" id="b-repetir" type="button">Tomar otra foto</button></div>
+  </section>
+</main>
+
+<script>
+(() => {
+  const FUNCION = "https://vbcmobckogmljqkkrqxp.supabase.co/functions/v1/pos-foto-nota";
+  const LADO_MAX = 1600, CALIDAD = 0.82;
+  const $ = (id) => document.getElementById(id);
+  const token = new URLSearchParams(location.hash.slice(1)).get("t") || "";
+  let foto = null;   // Blob listo para mandar
+
+  const vistas = ["v-cargando", "v-mal", "v-foto", "v-listo"];
+  const ver = (id) => vistas.forEach((v) => $(v).classList.toggle("oculto", v !== id));
+  const mal = (titulo, texto) => { $("mal-titulo").textContent = titulo; $("mal-texto").textContent = texto; ver("v-mal"); };
+  const pesos = (n) => "$" + Number(n || 0).toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const hora = (iso) => { try { return new Date(iso).toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit" }); } catch { return ""; } };
+  const horaCaja = (f) => (String(f || "").match(/[ T](\d{2}:\d{2})/) || [])[1] || "";
+
+  const CADUCADO = ["Este código ya caducó", "El turno de la caja ya se cerró. Si falta la foto, avisa a tu encargado."];
+
+  async function iniciar() {
+    if (!token) return mal("Falta el código", "Abre esta página escaneando el código de la caja.");
+    let r;
+    try {
+      const res = await fetch(FUNCION, { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ accion: "ver", t: token }) });
+      r = await res.json();
+      if (!res.ok) return res.status === 403 ? mal("Este código no sirve", "Vuelve a escanear el código que muestra la caja.")
+        : mal("No se pudo revisar el código", "Revisa la señal del celular y vuelve a abrir el código.");
+    } catch {
+      return mal("Sin conexión", "Revisa que el celular tenga datos o señal y vuelve a escanear el código.");
+    }
+    if (!r.vigente) return mal(...CADUCADO);
+    $("g-concepto").textContent = r.concepto || "Gasto";
+    $("g-monto").textContent = pesos(r.monto);
+    $("g-meta").textContent = [r.sucursal, horaCaja(r.fecha) && "registrado a las " + horaCaja(r.fecha)].filter(Boolean).join(" · ");
+    if (r.tiene_foto) {
+      $("g-ya").textContent = "Esta nota ya tiene foto (enviada a las " + hora(r.subida_at) + "). Si salió mal, toma otra y reemplaza la anterior.";
+      $("g-ya").classList.remove("oculto");
+    }
+    ver("v-foto");
+  }
+
+  // Reduce la foto a 1600 px y JPG para que suba rápido con datos.
+  async function reducir(file) {
+    let fuente;
+    try { fuente = await createImageBitmap(file, { imageOrientation: "from-image" }); }
+    catch {
+      fuente = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(file); });
+    }
+    const w = fuente.width, h = fuente.height, k = Math.min(1, LADO_MAX / Math.max(w, h));
+    const c = document.createElement("canvas");
+    c.width = Math.round(w * k); c.height = Math.round(h * k);
+    c.getContext("2d").drawImage(fuente, 0, 0, c.width, c.height);
+    const b = await new Promise((ok) => c.toBlob(ok, "image/jpeg", CALIDAD));
+    return b || file;
+  }
+
+  function tomar() { $("archivo").value = ""; $("archivo").click(); }
+
+  $("archivo").addEventListener("change", async () => {
+    const f = $("archivo").files && $("archivo").files[0];
+    if (!f) return;
+    $("error").classList.add("oculto");
+    try { foto = await reducir(f); } catch { foto = f; }
+    $("vista").src = URL.createObjectURL(foto);
+    $("paso-tomar").classList.add("oculto");
+    $("paso-revisar").classList.remove("oculto");
+    $("b-enviar").disabled = false;
+    $("b-enviar").textContent = "Enviar foto";
+  });
+
+  function enviar() {
+    if (!foto) return;
+    const fd = new FormData();
+    fd.append("t", token);
+    fd.append("foto", foto, "nota.jpg");
+    const x = new XMLHttpRequest();
+    x.open("POST", FUNCION);
+    $("b-enviar").disabled = true; $("b-otra").disabled = true;
+    $("b-enviar").textContent = "Enviando…";
+    $("barra").classList.remove("oculto"); $("barra-i").style.width = "4%";
+    $("error").classList.add("oculto");
+    x.upload.onprogress = (e) => { if (e.lengthComputable) $("barra-i").style.width = Math.max(4, 96 * e.loaded / e.total) + "%"; };
+    const fallo = (txt) => {
+      $("barra").classList.add("oculto");
+      $("error").textContent = txt; $("error").classList.remove("oculto");
+      $("b-enviar").disabled = false; $("b-otra").disabled = false;
+      $("b-enviar").textContent = "Reintentar";
+    };
+    x.onerror = () => fallo("No se pudo enviar. Revisa la señal del celular y vuelve a intentar.");
+    x.onload = () => {
+      let r = {}; try { r = JSON.parse(x.responseText); } catch {}
+      if (x.status === 200 && r.ok) { $("barra-i").style.width = "100%"; ver("v-listo"); return; }
+      if (x.status === 410) return mal(...CADUCADO);
+      if (x.status === 403) return mal("Este código no sirve", "Vuelve a escanear el código que muestra la caja.");
+      if (x.status === 415) return fallo("Eso no parece una foto. Toma otra.");
+      if (x.status === 413) return fallo("La foto pesa demasiado. Toma otra.");
+      fallo("No se pudo guardar la foto. Intenta otra vez en un momento.");
+    };
+    x.send(fd);
+  }
+
+  $("b-tomar").addEventListener("click", tomar);
+  $("b-otra").addEventListener("click", tomar);
+  $("b-enviar").addEventListener("click", enviar);
+  $("b-repetir").addEventListener("click", () => {
+    foto = null; $("paso-revisar").classList.add("oculto"); $("paso-tomar").classList.remove("oculto");
+    $("barra").classList.add("oculto"); $("b-otra").disabled = false; ver("v-foto"); tomar();
+  });
+  iniciar();
+})();
+</script>
+</body>
+</html>
